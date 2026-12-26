@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { SERVICE_PAGES } from "@/data/service-pages";
-import { ServiceRoutePageView } from "@/components/ServiceRoutePageView";
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  buildLocalBusinessSchema,
+} from "@/lib/schema";
+import { AirportTaxiPageView } from "@/components/AirportTaxiPageView";
 
 export const metadata: Metadata = {
   title: "Mangalore Airport Taxi (IXE) | 24/7 Pickup & Drop",
@@ -12,5 +17,18 @@ export const metadata: Metadata = {
 };
 
 export default function AirportTaxiPage() {
-  return <ServiceRoutePageView content={SERVICE_PAGES.airport} />;
+  const content = SERVICE_PAGES.airport;
+  const breadcrumbs = [
+    { name: "Home", path: "/" },
+    { name: content.breadcrumbLabel, path: content.slug },
+  ];
+
+  return (
+    <AirportTaxiPageView
+      content={content}
+      businessSchema={buildLocalBusinessSchema(content.slug)}
+      breadcrumbSchema={buildBreadcrumbSchema(breadcrumbs)}
+      faqSchema={buildFaqSchema(content.faqs)}
+    />
+  );
 }

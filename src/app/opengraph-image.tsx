@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 import { BUSINESS } from "@/data/business";
 
+export const dynamic = "force-static";
+
 export const size = {
   width: 1200,
   height: 630,

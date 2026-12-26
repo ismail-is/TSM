@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { BUSINESS } from "@/data/business";
 
+export const dynamic = "force-static";
+
 const STATIC_ROUTES = [
   { path: "/", priority: 1.0, changeFrequency: "weekly" as const },
   {

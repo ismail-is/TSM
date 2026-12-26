@@ -95,10 +95,10 @@ export const HERO_JOURNEY_STOPS: HeroJourneyStop[] = [
     shortLabel: "Kukke Subramanya",
     dropValue: "Kukke Subramanya",
     regionNote: "Western Ghats temple valley",
-    // TODO(owner): Add a verified photo at /public/images/destinations/kukke-subramanya.jpg and set imageSrc.
-    imageSrc: null,
+    imageSrc: "/images/destinations/kukke-subramanya.jpg",
     expectedPhotoPath: "/public/images/destinations/kukke-subramanya.jpg",
-    imageAlt: "Placeholder backdrop for Kukke Subramanya route from Mangalore",
+    imageAlt:
+      "Traditional temple town nestled in a misty green Western Ghats valley at Kukke Subramanya",
     imagePosition: "object-center",
     x: 422,
     y: 232,

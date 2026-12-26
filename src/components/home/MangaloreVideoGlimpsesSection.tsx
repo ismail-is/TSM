@@ -470,7 +470,7 @@ export function MangaloreVideoGlimpsesSection() {
                     autoPlay={shouldAutoPlay}
                     muted={isMuted}
                     playsInline
-                    preload={nearView ? "auto" : "metadata"}
+                    preload={shouldAutoPlay ? "auto" : nearView ? "metadata" : "none"}
                     onError={(e) => {
                       if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
                       setIsPlaying(false);
