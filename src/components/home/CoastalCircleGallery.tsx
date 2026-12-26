@@ -81,7 +81,7 @@ export function CoastalCircleGallery() {
                   className={`absolute inset-0 flex flex-col items-center justify-center p-3 text-center text-white transition-opacity duration-200 ${
                     item.featured
                       ? "bg-navy-950/48 opacity-100"
-                      : "bg-navy-950/55 opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+                      : "bg-gradient-to-t from-navy-950/82 via-navy-950/40 to-transparent opacity-100 [@media(hover:hover)]:bg-navy-950/55 [@media(hover:hover)]:bg-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                   }`}
                 >
                   <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 backdrop-blur-xs">

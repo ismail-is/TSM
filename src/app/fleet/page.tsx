@@ -87,7 +87,7 @@ export default function FleetPage() {
                   href={BUSINESS.telHref}
                   eventName="call_click"
                   eventLocation="fleet_hero"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-red-cta px-6 text-base font-semibold text-white transition-colors hover:bg-brand-red"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-red-cta px-6 text-base font-semibold text-white transition-colors hover:bg-brand-red sm:w-auto"
                 >
                   <Phone className="h-5 w-5" aria-hidden="true" />
                   <span>Call {BUSINESS.phoneDisplay}</span>
@@ -99,7 +99,7 @@ export default function FleetPage() {
                   external
                   eventName="whatsapp_click"
                   eventLocation="fleet_hero"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-whatsapp px-6 text-base font-semibold text-white transition-opacity hover:opacity-95"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-whatsapp px-6 text-base font-semibold text-white transition-opacity hover:opacity-95 sm:w-auto"
                 >
                   <WhatsAppIcon className="h-5 w-5 shrink-0" />
                   <span>WhatsApp for Fare</span>

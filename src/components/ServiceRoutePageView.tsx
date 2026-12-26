@@ -123,7 +123,7 @@ export function ServiceRoutePageView({
                     eventName="call_click"
                     eventLocation={content.slug}
                     eventLabel="Call now"
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-red-cta pl-[22px] pr-6 text-base font-semibold text-white shadow-[0_4px_16px_oklch(0_0_0/0.25)] transition-colors hover:bg-brand-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:flex-none"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-red-cta pl-[22px] pr-6 text-base font-semibold text-white shadow-[0_4px_16px_oklch(0_0_0/0.25)] transition-colors hover:bg-brand-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto"
                   >
                     <Phone
                       strokeWidth={2}
@@ -141,7 +141,7 @@ export function ServiceRoutePageView({
                     eventName="whatsapp_click"
                     eventLocation={content.slug}
                     eventLabel="WhatsApp fare"
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-whatsapp pl-[22px] pr-6 text-base font-semibold text-white shadow-[0_4px_16px_oklch(0_0_0/0.2)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:flex-none"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-whatsapp pl-[22px] pr-6 text-base font-semibold text-white shadow-[0_4px_16px_oklch(0_0_0/0.2)] transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto"
                   >
                     <WhatsAppIcon className="h-5 w-5 shrink-0" />
                     <span>WhatsApp for Fare</span>
@@ -202,11 +202,10 @@ export function ServiceRoutePageView({
         <FadeInSection className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 2xl:px-28">
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="space-y-10 lg:col-span-8">
-              {content.sections.map((section, sIdx) => (
+              {content.sections.map((section) => (
                 <article
                   key={section.heading}
-                  style={{ animationDelay: `${Math.min(sIdx * 0.08, 0.24)}s` }}
-                  className="animate-on-scroll [animation:animationIn_0.36s_ease-out_both]"
+                  className="border-b border-border-subtle/75 pb-8 last:border-b-0 last:pb-0"
                 >
                   <h2 className="font-heading text-2xl font-bold text-ink sm:text-[28px]">
                     {section.heading}
@@ -239,7 +238,7 @@ export function ServiceRoutePageView({
             </div>
 
             {/* Airbnb-style Sticky Right Booking Summary Card */}
-            <aside className="lg:col-span-4">
+            <aside className="lg:col-span-4 lg:self-start">
               <div className="sticky top-24 rounded-2xl border border-transparent bg-white p-6 shadow-[var(--shadow-elevated)]">
                 <h2 className="font-heading text-lg font-bold text-ink">
                   Book directly with our Hampankatta desk
@@ -321,7 +320,10 @@ export function ServiceRoutePageView({
             </p>
           </div>
 
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-transparent bg-white shadow-[var(--shadow-card)]">
+          <p className="mt-4 text-xs font-medium text-ink-muted sm:hidden">
+            Swipe sideways to view all columns and WhatsApp fare buttons →
+          </p>
+          <div className="mt-2 overflow-x-auto rounded-2xl border border-transparent bg-white shadow-[var(--shadow-card)] sm:mt-6">
             <table className="w-full min-w-[600px] border-collapse text-left text-sm sm:text-base">
               <thead>
                 <tr className="border-b border-border-subtle bg-navy-950 text-white">

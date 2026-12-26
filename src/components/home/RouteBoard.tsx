@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, m } from "motion/react";
 import {
@@ -71,11 +71,13 @@ export function RouteBoard() {
     POPULAR_ROUTES[0].id
   );
 
-  const visibleRoutes = POPULAR_ROUTES.filter((route) => {
-    if (filter === "nearby") return route.approxKm <= 120;
-    if (filter === "long") return route.approxKm > 120;
-    return true;
-  });
+  const visibleRoutes = useMemo(() => {
+    return POPULAR_ROUTES.filter((route) => {
+      if (filter === "nearby") return route.approxKm <= 120;
+      if (filter === "long") return route.approxKm > 120;
+      return true;
+    });
+  }, [filter]);
 
   const countFor = (value: RouteFilter) => {
     if (value === "nearby") {

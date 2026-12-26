@@ -13,6 +13,7 @@ import {
   StaggerContainer,
   StaggerItem,
 } from "@/components/motion/StaggerReveal";
+import { RollingStatNumber } from "@/components/motion/RollingStatNumber";
 
 const SECONDARY_STATS = [
   {
@@ -105,7 +106,12 @@ export function StatsBentoSection() {
               <div className="my-6 flex items-center justify-between gap-4">
                 <div>
                   <p className="font-heading text-[52px] font-bold leading-none tracking-tight tabular-nums text-white sm:text-[64px]">
-                    15+
+                    <RollingStatNumber
+                      value="15+"
+                      extraSpins={1}
+                      baseDurationMs={950}
+                      staggerMs={150}
+                    />
                   </p>
                   <p className="mt-3 font-heading text-2xl font-semibold leading-tight text-white sm:text-[28px]">
                     Years in
@@ -145,7 +151,16 @@ export function StatsBentoSection() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="font-heading text-[30px] font-bold leading-none tracking-tight tabular-nums text-navy-950 sm:text-[42px]">
-                          {item.value}
+                          {item.value === "2K" || item.value === "3K+" ? (
+                            <RollingStatNumber
+                              value={item.value}
+                              extraSpins={1}
+                              baseDurationMs={850}
+                              staggerMs={120}
+                            />
+                          ) : (
+                            item.value
+                          )}
                         </p>
                         <h3 className="mt-2 font-heading text-[15px] font-semibold leading-snug text-navy-950 sm:mt-2.5 sm:text-xl">
                           {item.label}

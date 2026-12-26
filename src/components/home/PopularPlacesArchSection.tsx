@@ -85,24 +85,29 @@ export function PopularPlacesArchSection() {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const scrollRafRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
 
   const activePlace = ARCH_PLACES[activeIndex];
 
   // Track which snap card sits centered while swiping on mobile.
   const handleMobileScroll = useCallback(() => {
+    if (isProgrammaticScrollRef.current) return;
     if (scrollRafRef.current !== null) return;
     scrollRafRef.current = window.requestAnimationFrame(() => {
       scrollRafRef.current = null;
       const scroller = scrollerRef.current;
       if (!scroller) return;
 
-      const centerX = scroller.scrollLeft + scroller.clientWidth / 2;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const centerX = scrollerRect.left + scrollerRect.width / 2;
       let closestIdx = 0;
       let closestDist = Number.POSITIVE_INFINITY;
 
       cardRefs.current.forEach((el, idx) => {
         if (!el) return;
-        const cardCenter = el.offsetLeft + el.offsetWidth / 2;
+        const rect = el.getBoundingClientRect();
+        const cardCenter = rect.left + rect.width / 2;
         const dist = Math.abs(centerX - cardCenter);
         if (dist < closestDist) {
           closestDist = dist;
@@ -119,15 +124,10 @@ export function PopularPlacesArchSection() {
       if (scrollRafRef.current !== null) {
         window.cancelAnimationFrame(scrollRafRef.current);
       }
+      if (programmaticTimerRef.current !== null) {
+        window.clearTimeout(programmaticTimerRef.current);
+      }
     };
-  }, []);
-
-  // Align mobile carousel to initial featured card (index 1) once on small screens?
-  // Starting at index 0 on mobile feels more natural left-to-right, so keep scroll at 0 on < sm.
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 640) {
-      setActiveIndex(0);
-    }
   }, []);
 
   function scrollToMobileCard(index: number) {
@@ -137,8 +137,21 @@ export function PopularPlacesArchSection() {
     const scroller = scrollerRef.current;
     if (!card || !scroller) return;
 
+    const scrollerRect = scroller.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
     const targetLeft =
-      card.offsetLeft - (scroller.clientWidth - card.offsetWidth) / 2;
+      scroller.scrollLeft +
+      (cardRect.left - scrollerRect.left) -
+      (scrollerRect.width - cardRect.width) / 2;
+
+    isProgrammaticScrollRef.current = true;
+    if (programmaticTimerRef.current !== null) {
+      window.clearTimeout(programmaticTimerRef.current);
+    }
+    programmaticTimerRef.current = window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 450);
+
     scroller.scrollTo({
       left: Math.max(0, targetLeft),
       behavior: reducedMotion ? "auto" : "smooth",
@@ -253,7 +266,7 @@ export function PopularPlacesArchSection() {
                 onScroll={handleMobileScroll}
                 role="region"
                 aria-label="Swipeable popular drives from Mangalore"
-                className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-[10vw] pb-3 pt-1"
+                className="no-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-[10vw] pb-3 pt-1"
               >
                 {ARCH_PLACES.map((place, index) => {
                   const isActive = index === activeIndex;
@@ -295,6 +308,7 @@ export function PopularPlacesArchSection() {
                             src={place.imageSrc}
                             alt={place.imageAlt}
                             fill
+                            decoding="async"
                             sizes="78vw"
                             className={`object-cover transition-transform duration-700 ease-out ${
                               isActive && !reducedMotion
@@ -372,7 +386,7 @@ export function PopularPlacesArchSection() {
                         aria-selected={isActive}
                         aria-label={`Show ${place.name}`}
                         onClick={() => scrollToMobileCard(index)}
-                        className="inline-flex h-7 cursor-pointer items-center px-0.5 focus-visible:outline-2 focus-visible:outline-red-cta"
+                        className="inline-flex h-9 cursor-pointer touch-manipulation items-center px-1 focus-visible:outline-2 focus-visible:outline-red-cta"
                       >
                         <span
                           className={`block h-2 rounded-full transition-all duration-300 ease-out ${
@@ -391,7 +405,7 @@ export function PopularPlacesArchSection() {
                     type="button"
                     aria-label="Previous destination"
                     onClick={() => scrollToMobileCard(activeIndex - 1)}
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-white text-navy-950 shadow-xs transition-colors active:bg-mist focus-visible:outline-2 focus-visible:outline-red-cta"
+                    className="inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-border-subtle bg-white text-navy-950 shadow-xs transition-colors active:bg-mist focus-visible:outline-2 focus-visible:outline-red-cta"
                   >
                     <ChevronLeft strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -399,7 +413,7 @@ export function PopularPlacesArchSection() {
                     type="button"
                     aria-label="Next destination"
                     onClick={() => scrollToMobileCard(activeIndex + 1)}
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-navy-950 text-white shadow-xs transition-colors active:bg-navy-800 focus-visible:outline-2 focus-visible:outline-red-cta"
+                    className="inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-border-subtle bg-navy-950 text-white shadow-xs transition-colors active:bg-navy-800 focus-visible:outline-2 focus-visible:outline-red-cta"
                   >
                     <ChevronRight strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -412,18 +426,7 @@ export function PopularPlacesArchSection() {
               {ARCH_PLACES.map((place, index) => {
                 const isActive = index === activeIndex;
                 return (
-                  <m.div
-                    key={place.id}
-                    data-motion-reveal
-                    initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: "some" }}
-                    transition={{
-                      duration: reducedMotion ? 0.15 : 0.42,
-                      delay: reducedMotion ? 0 : index * 0.06,
-                      ease: EASE,
-                    }}
-                  >
+                  <div key={place.id}>
                     <Link
                       href={place.href}
                       onMouseEnter={() => setActiveIndex(index)}
@@ -438,7 +441,8 @@ export function PopularPlacesArchSection() {
                         src={place.imageSrc}
                         alt={place.imageAlt}
                         fill
-                        sizes="(max-width: 1024px) 44vw, 220px"
+                        decoding="async"
+                        sizes="(max-width: 1024px) 44vw, (max-width: 1440px) 24vw, 280px"
                         className={`object-cover transition-transform duration-500 ease-out ${
                           !reducedMotion
                             ? "group-hover:scale-[1.07]"
@@ -483,7 +487,7 @@ export function PopularPlacesArchSection() {
                         </span>
                       </div>
                     </Link>
-                  </m.div>
+                  </div>
                 );
               })}
             </div>

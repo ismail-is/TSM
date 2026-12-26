@@ -3,6 +3,7 @@ export type VideoGlimpseCategory = "all" | "culture" | "heritage" | "coast-city"
 export interface VideoGlimpse {
   id: string;
   src: string;
+  poster: string;
   title: string;
   location: string;
   category: Exclude<VideoGlimpseCategory, "all">;
@@ -15,16 +16,17 @@ export const VIDEO_GLIMPSE_CATEGORIES: {
   value: VideoGlimpseCategory;
   label: string;
 }[] = [
-    { value: "all", label: "All glimpses" },
-    { value: "culture", label: "Culture" },
-    { value: "heritage", label: "Heritage & temples" },
-    { value: "coast-city", label: "Coast & landmarks" },
-  ];
+  { value: "all", label: "All glimpses" },
+  { value: "culture", label: "Culture" },
+  { value: "heritage", label: "Heritage & temples" },
+  { value: "coast-city", label: "Coast & landmarks" },
+];
 
 export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "pili-vesha-dasara",
     src: "/images/videos/3.mp4",
+    poster: "/images/videos/posters/3.webp",
     title: "Pili Vesha & Mangalore Dasara",
     location: "Mangalore City",
     category: "culture",
@@ -37,6 +39,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "karkala-bahubali",
     src: "/images/videos/2.mp4",
+    poster: "/images/videos/posters/2.webp",
     title: "Karkala Bahubali Hill",
     location: "Karkala, Coastal Karnataka",
     category: "heritage",
@@ -49,6 +52,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "surathkal-coast",
     src: "/images/videos/4.mp4",
+    poster: "/images/videos/posters/4.webp",
     title: "Surathkal Beach & Headland",
     location: "Surathkal, Mangalore",
     category: "coast-city",
@@ -61,6 +65,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "mangalore-backwaters",
     src: "/images/videos/9.mp4",
+    poster: "/images/videos/posters/9.webp",
     title: "Coastal Backwaters & Boats",
     location: "Mangalore Coast",
     category: "culture",
@@ -73,6 +78,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "fishing-harbour",
     src: "/images/videos/5.mp4",
+    poster: "/images/videos/posters/5.webp",
     title: "Mangalore Fishing Harbour",
     location: "Bunder Wharf, Mangalore",
     category: "coast-city",
@@ -85,6 +91,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "hampankatta-clock-tower",
     src: "/images/videos/8.mp4",
+    poster: "/images/videos/posters/8.webp",
     title: "Hampankatta Clock Tower",
     location: "Hampankatta, Mangalore",
     category: "coast-city",
@@ -97,6 +104,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "mangalore-twilight",
     src: "/images/videos/7.mp4",
+    poster: "/images/videos/posters/7.webp",
     title: "Twilight Over Mangalore",
     location: "Central Mangalore",
     category: "coast-city",
@@ -109,6 +117,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "town-hall-skyline",
     src: "/images/videos/1.mp4",
+    poster: "/images/videos/posters/1.webp",
     title: "Town Hall & City Centre",
     location: "Hampankatta, Mangalore",
     category: "heritage",
@@ -121,6 +130,7 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
   {
     id: "explore-mangalore-city",
     src: "/images/videos/6.mp4",
+    poster: "/images/videos/posters/6.webp",
     title: "Mangalore Landmarks & Skyline",
     location: "Kadri & City Circle",
     category: "coast-city",
@@ -131,4 +141,3 @@ export const MANGALORE_VIDEO_GLIMPSES: VideoGlimpse[] = [
       "Hi TSM Travels, I want to book a sightseeing cab across Mangalore landmarks. Please share the fare.",
   },
 ];
-

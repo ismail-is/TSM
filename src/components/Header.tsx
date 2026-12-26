@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import {
   ArrowUpRight,
   Bus,
@@ -99,7 +100,12 @@ export function Header() {
   const prefersReduced = useReducedMotion();
   const navPillId = useId();
   const [scrolled, setScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [hoveredKey, setHoveredKey] = useState<NavKey | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -182,6 +188,14 @@ export function Header() {
     "Hi TSM Travels, I need a cab in Mangalore. Please share the fare."
   );
 
+  function handleDrawerLinkClick(href: string) {
+    // Only close synchronously when staying on the current route;
+    // for route changes let pathname effect close the drawer so mobile browsers never cancel navigation.
+    if (href === pathname) {
+      setMobileOpen(false);
+    }
+  }
+
   function renderHoverBackdrop(key: NavKey) {
     if (hoveredKey !== key || prefersReduced) return null;
     return (
@@ -200,7 +214,7 @@ export function Header() {
       <TopDispatchBar />
 
       <header
-        className={`sticky top-0 z-40 w-full border-b bg-navy-950 transition-[box-shadow,border-color] duration-200 ${
+        className={`sticky top-0 z-50 w-full border-b bg-navy-950 transition-[box-shadow,border-color] duration-200 ${
           scrolled
             ? "border-white/18 shadow-[0_12px_32px_rgba(1,11,47,0.36)]"
             : "border-white/10"
@@ -286,25 +300,12 @@ export function Header() {
                 />
               </Link>
 
-              <AnimatePresence>
-                {openMenu === "fleet" ? (
-                  <m.div
-                    role="menu"
-                    aria-label="TSM Travels vehicle categories"
-                    initial={
-                      prefersReduced
-                        ? { opacity: 1 }
-                        : { opacity: 0, y: 6, scale: 0.97 }
-                    }
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={
-                      prefersReduced
-                        ? { opacity: 0 }
-                        : { opacity: 0, y: 4, scale: 0.97 }
-                    }
-                    transition={{ duration: 0.16, ease: EASE }}
-                    className="absolute left-0 top-full z-50 w-[340px] pt-3"
-                  >
+              {openMenu === "fleet" ? (
+                <div
+                  role="menu"
+                  aria-label="TSM Travels vehicle categories"
+                  className="absolute left-0 top-full z-50 w-[340px] pt-3"
+                >
                     <div className="overflow-hidden rounded-2xl border border-transparent bg-white p-2 text-ink shadow-[var(--shadow-menu)]">
                       <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold text-ink-muted">
                         Cabs, Tempo Travellers &amp; Buses
@@ -355,9 +356,8 @@ export function Header() {
                         </Link>
                       </div>
                     </div>
-                  </m.div>
-                ) : null}
-              </AnimatePresence>
+                </div>
+              ) : null}
             </div>
 
             {/* Airport Taxi */}
@@ -421,7 +421,7 @@ export function Header() {
                 onClick={() =>
                   setOpenMenu((prev) => (prev === "tours" ? null : "tours"))
                 }
-                className={`relative inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-white ${
+                className={`relative inline-flex min-h-[40px] cursor-pointer touch-manipulation items-center gap-1 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-white ${
                   isTourActive || openMenu === "tours"
                     ? "bg-white/15 font-semibold text-white"
                     : "text-white/85 hover:text-white"
@@ -438,25 +438,12 @@ export function Header() {
                 />
               </button>
 
-              <AnimatePresence>
-                {openMenu === "tours" ? (
-                  <m.div
-                    role="menu"
-                    aria-label="Popular Mangalore tour routes"
-                    initial={
-                      prefersReduced
-                        ? { opacity: 1 }
-                        : { opacity: 0, y: 6, scale: 0.97 }
-                    }
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={
-                      prefersReduced
-                        ? { opacity: 0 }
-                        : { opacity: 0, y: 4, scale: 0.97 }
-                    }
-                    transition={{ duration: 0.16, ease: EASE }}
-                    className="absolute right-0 top-full z-50 w-[400px] pt-3"
-                  >
+              {openMenu === "tours" ? (
+                <div
+                  role="menu"
+                  aria-label="Popular Mangalore tour routes"
+                  className="absolute right-0 top-full z-50 w-[400px] pt-3"
+                >
                     <div className="overflow-hidden rounded-2xl border border-transparent bg-white p-2 text-ink shadow-[var(--shadow-menu)]">
                       <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold text-ink-muted">
                         Popular Mangalore Tour &amp; Temple Routes
@@ -518,9 +505,8 @@ export function Header() {
                         </a>
                       </div>
                     </div>
-                  </m.div>
-                ) : null}
-              </AnimatePresence>
+                </div>
+              ) : null}
             </div>
 
             {/* Contact */}
@@ -556,9 +542,13 @@ export function Header() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white transition-colors hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-white lg:hidden"
+            className="relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white transition-colors hover:bg-navy-800 active:scale-95 focus-visible:outline-2 focus-visible:outline-white lg:hidden"
           >
-            <Menu className="h-5 w-5" aria-hidden="true" />
+            {mobileOpen ? (
+              <X className="pointer-events-none h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="pointer-events-none h-5 w-5" aria-hidden="true" />
+            )}
           </button>
         </div>
 
@@ -566,204 +556,214 @@ export function Header() {
         <ScrollProgressBar />
       </header>
 
-      {/* Full-Viewport Mobile Slide-Over Sheet with Backdrop (native app feel on 360px–1023px) */}
-      <AnimatePresence>
-        {mobileOpen ? (
-          <div className="fixed inset-0 z-[60] lg:hidden">
-            {/* Dimmed backdrop — tap to close */}
-            <m.button
-              type="button"
-              aria-label="Close mobile menu"
-              onClick={() => setMobileOpen(false)}
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-0 bg-navy-950/70 backdrop-blur-xs"
-            />
-
-            {/* Slide-in Drawer Panel */}
-            <m.nav
-              id="mobile-nav-drawer"
-              aria-label="Mobile navigation"
-              initial={prefersReduced ? false : { x: "100%" }}
-              animate={{ x: 0 }}
-              exit={prefersReduced ? { opacity: 0 } : { x: "100%" }}
-              transition={{ duration: 0.24, ease: EASE }}
-              className="absolute inset-y-0 right-0 flex w-[min(90vw,390px)] flex-col border-l border-white/15 bg-navy-950 text-white shadow-[0_0_40px_oklch(0_0_0/0.5)]"
+      {/* Full-Viewport Mobile Slide-Over Sheet rendered via Portal with pure CSS transitions */}
+      {mounted
+        ? createPortal(
+            <div
+              aria-hidden={!mobileOpen}
+              className={`fixed inset-0 z-[9999] h-[100dvh] max-h-[100dvh] transition-opacity duration-200 lg:hidden ${
+                mobileOpen
+                  ? "pointer-events-auto opacity-100"
+                  : "pointer-events-none opacity-0"
+              }`}
             >
-              {/* Drawer top bar */}
-              <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-white/10 px-4">
-                <Link
-                  href="/"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="TSM Travels Home"
-                >
-                  <Image
-                    src={BUSINESS.logo.src}
-                    alt={BUSINESS.logo.alt}
-                    width={BUSINESS.logo.width}
-                    height={BUSINESS.logo.height}
-                    className="h-9 w-auto object-contain"
-                  />
-                </Link>
-                <button
-                  type="button"
-                  aria-label="Close navigation menu"
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/8 text-white hover:bg-navy-800"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
+              {/* Dimmed backdrop — tap to close */}
+              <button
+                type="button"
+                tabIndex={mobileOpen ? 0 : -1}
+                aria-label="Close mobile menu"
+                onClick={() => setMobileOpen(false)}
+                className="absolute inset-0 z-0 h-full w-full cursor-pointer touch-manipulation bg-navy-950/75 backdrop-blur-xs"
+              />
 
-              {/* Scrollable menu body with overscroll-contain */}
-              <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
-                {/* Primary pages grid */}
-                <div>
-                  <p className="px-1 text-[11px] font-semibold text-white/60">
-                    Navigation
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {MOBILE_PRIMARY_LINKS.map((item) => {
-                      const Icon = item.icon;
-                      const isActive =
-                        item.href === "/"
-                          ? pathname === "/"
-                          : pathname.startsWith(item.href);
-
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex min-h-[46px] items-center gap-2.5 rounded-xl border px-3 text-sm font-medium transition-colors ${
-                            isActive
-                              ? "border-brand-red/75 bg-navy-800/85 font-semibold text-white"
-                              : "border-white/10 bg-white/5 text-white/90 hover:bg-white/10"
-                          }`}
-                        >
-                          <Icon
-                            strokeWidth={1.85}
-                            className="h-4 w-4 shrink-0 text-brand-red"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{item.label}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Popular Tours */}
-                <div className="border-t border-white/10 pt-4">
-                  <p className="px-1 text-[11px] font-semibold text-white/60">
-                    Popular tours &amp; temple routes
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {TOUR_MENU_ITEMS.map((tour) => {
-                      const active = pathname === tour.href;
-                      return (
-                        <Link
-                          key={tour.href}
-                          href={tour.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex min-h-[52px] flex-col justify-center rounded-xl border px-3 py-2 text-xs transition-colors ${
-                            active
-                              ? "border-brand-red/75 bg-navy-800/80 font-semibold text-white"
-                              : "border-white/10 bg-white/5 text-white/90 hover:bg-white/10"
-                          }`}
-                        >
-                          <span className="font-semibold leading-tight">
-                            {tour.label}
-                          </span>
-                          <span className="mt-0.5 text-[11px] tabular-nums text-white/65">
-                            {tour.meta.replace("Approx. ", "")}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Vehicles & Group Hire */}
-                <div className="border-t border-white/10 pt-4">
-                  <p className="px-1 text-[11px] font-semibold text-white/60">
-                    Vehicles &amp; group hire
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {FLEET_MENU_ITEMS.map((item) => {
-                      const active = pathname === item.href;
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex min-h-[46px] items-center rounded-xl border px-3 text-xs font-medium transition-colors ${
-                            active
-                              ? "border-brand-red/75 bg-navy-800/80 font-semibold text-white"
-                              : "border-white/10 bg-white/5 text-white/90 hover:bg-white/10"
-                          }`}
-                        >
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Hampankatta Office badge */}
-                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-xs text-white/80">
-                  <p className="flex items-start gap-2">
-                    <MapPin
-                      strokeWidth={1.85}
-                      className="mt-0.5 h-4 w-4 shrink-0 text-brand-red"
-                      aria-hidden="true"
+              {/* Slide-in Drawer Panel (pure GPU CSS transform, zero JS animation stall) */}
+              <nav
+                id="mobile-nav-drawer"
+                aria-label="Mobile navigation"
+                className={`absolute inset-y-0 right-0 z-10 flex h-[100dvh] max-h-[100dvh] w-[min(90vw,390px)] flex-col border-l border-white/15 bg-navy-950 text-white shadow-[0_0_40px_oklch(0_0_0/0.5)] transition-transform duration-300 ease-out ${
+                  mobileOpen ? "translate-x-0" : "translate-x-full"
+                }`}
+              >
+                {/* Drawer top bar */}
+                <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-white/10 px-4">
+                  <Link
+                    href="/"
+                    tabIndex={mobileOpen ? 0 : -1}
+                    onClick={() => handleDrawerLinkClick("/")}
+                    aria-label="TSM Travels Home"
+                  >
+                    <Image
+                      src={BUSINESS.logo.src}
+                      alt={BUSINESS.logo.alt}
+                      width={BUSINESS.logo.width}
+                      height={BUSINESS.logo.height}
+                      className="h-9 w-auto object-contain"
                     />
-                    <span>{BUSINESS.addressLine}</span>
-                  </p>
+                  </Link>
+                  <button
+                    type="button"
+                    tabIndex={mobileOpen ? 0 : -1}
+                    aria-label="Close navigation menu"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-navy-800 active:scale-95"
+                  >
+                    <X className="pointer-events-none h-5 w-5" aria-hidden="true" />
+                  </button>
                 </div>
-              </div>
 
-              {/* Pinned bottom action bar inside mobile sheet */}
-              <div className="shrink-0 border-t border-white/10 bg-[#000824] p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-                <div className="grid grid-cols-2 gap-2">
-                  <a
-                    href={BUSINESS.telHref}
-                    onClick={() => {
-                      setMobileOpen(false);
-                      trackEvent("call_click", {
-                        location: "mobile_drawer",
-                        label: BUSINESS.phoneDisplay,
-                      });
-                    }}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-red-cta px-3 text-sm font-semibold text-white"
-                  >
-                    <Phone strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
-                    <span>Call Now</span>
-                  </a>
-                  <a
-                    href={quickWaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      trackEvent("whatsapp_click", {
-                        location: "mobile_drawer",
-                        label: "WhatsApp",
-                      });
-                    }}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-whatsapp px-3 text-sm font-semibold text-white"
-                  >
-                    <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                    <span>WhatsApp</span>
-                  </a>
+                {/* Scrollable menu body with overscroll-contain */}
+                <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
+                  {/* Primary pages grid */}
+                  <div>
+                    <p className="px-1 text-[11px] font-semibold text-white/60">
+                      Navigation
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {MOBILE_PRIMARY_LINKS.map((item) => {
+                        const Icon = item.icon;
+                        const isActive =
+                          item.href === "/"
+                            ? pathname === "/"
+                            : pathname.startsWith(item.href);
+
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            tabIndex={mobileOpen ? 0 : -1}
+                            onClick={() => handleDrawerLinkClick(item.href)}
+                            className={`flex min-h-[46px] touch-manipulation items-center gap-2.5 rounded-xl border px-3 text-sm font-medium transition-colors ${
+                              isActive
+                                ? "border-brand-red/75 bg-navy-800/85 font-semibold text-white"
+                                : "border-white/10 bg-white/5 text-white/90 hover:bg-white/10"
+                            }`}
+                          >
+                            <Icon
+                              strokeWidth={1.85}
+                              className="h-4 w-4 shrink-0 text-brand-red"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Popular Tours */}
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="px-1 text-[11px] font-semibold text-white/60">
+                      Popular tours &amp; temple routes
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {TOUR_MENU_ITEMS.map((tour) => {
+                        const active = pathname === tour.href;
+                        return (
+                          <Link
+                            key={tour.href}
+                            href={tour.href}
+                            tabIndex={mobileOpen ? 0 : -1}
+                            onClick={() => handleDrawerLinkClick(tour.href)}
+                            className={`flex min-h-[52px] touch-manipulation flex-col justify-center rounded-xl border px-3 py-2 text-xs transition-colors ${
+                              active
+                                ? "border-brand-red/75 bg-navy-800/80 font-semibold text-white"
+                                : "border-white/10 bg-white/5 text-white/90 hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="font-semibold leading-tight">
+                              {tour.label}
+                            </span>
+                            <span className="mt-0.5 text-[11px] tabular-nums text-white/65">
+                              {tour.meta.replace("Approx. ", "")}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Vehicles & Group Hire */}
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="px-1 text-[11px] font-semibold text-white/60">
+                      Vehicles &amp; group hire
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {FLEET_MENU_ITEMS.map((item) => {
+                        const active = pathname === item.href;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            tabIndex={mobileOpen ? 0 : -1}
+                            onClick={() => handleDrawerLinkClick(item.href)}
+                            className={`flex min-h-[46px] touch-manipulation items-center rounded-xl border px-3 text-xs font-medium transition-colors ${
+                              active
+                                ? "border-brand-red/75 bg-navy-800/80 font-semibold text-white"
+                                : "border-white/10 bg-white/5 text-white/90 hover:bg-white/10"
+                            }`}
+                          >
+                            {item.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Hampankatta Office badge */}
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-xs text-white/80">
+                    <p className="flex items-start gap-2">
+                      <MapPin
+                        strokeWidth={1.85}
+                        className="mt-0.5 h-4 w-4 shrink-0 text-brand-red"
+                        aria-hidden="true"
+                      />
+                      <span>{BUSINESS.addressLine}</span>
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </m.nav>
-          </div>
-        ) : null}
-      </AnimatePresence>
+
+                {/* Pinned bottom action bar inside mobile sheet */}
+                <div className="shrink-0 border-t border-white/10 bg-[#000824] p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={BUSINESS.telHref}
+                      tabIndex={mobileOpen ? 0 : -1}
+                      onClick={() => {
+                        setMobileOpen(false);
+                        trackEvent("call_click", {
+                          location: "mobile_drawer",
+                          label: BUSINESS.phoneDisplay,
+                        });
+                      }}
+                      className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-red-cta px-3 text-sm font-semibold text-white"
+                    >
+                      <Phone strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
+                      <span>Call Now</span>
+                    </a>
+                    <a
+                      href={quickWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      tabIndex={mobileOpen ? 0 : -1}
+                      onClick={() => {
+                        setMobileOpen(false);
+                        trackEvent("whatsapp_click", {
+                          location: "mobile_drawer",
+                          label: "WhatsApp",
+                        });
+                      }}
+                      className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-whatsapp px-3 text-sm font-semibold text-white"
+                    >
+                      <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                      <span>WhatsApp</span>
+                    </a>
+                  </div>
+                </div>
+              </nav>
+            </div>,
+            document.body
+          )
+        : null}
     </>
   );
 }

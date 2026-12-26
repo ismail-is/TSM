@@ -255,6 +255,8 @@ export function FleetShowcase() {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const mobileCardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const scrollRafRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
 
   const visibleVehicles =
     selectedGroup === "all"
@@ -279,23 +281,29 @@ export function FleetShowcase() {
       if (scrollRafRef.current !== null) {
         window.cancelAnimationFrame(scrollRafRef.current);
       }
+      if (programmaticTimerRef.current !== null) {
+        window.clearTimeout(programmaticTimerRef.current);
+      }
     };
   }, []);
 
   const handleMobileScroll = useCallback(() => {
+    if (isProgrammaticScrollRef.current) return;
     if (scrollRafRef.current !== null) return;
     scrollRafRef.current = window.requestAnimationFrame(() => {
       scrollRafRef.current = null;
       const scroller = scrollerRef.current;
       if (!scroller) return;
 
-      const centerX = scroller.scrollLeft + scroller.clientWidth / 2;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const centerX = scrollerRect.left + scrollerRect.width / 2;
       let closestIdx = 0;
       let closestDist = Number.POSITIVE_INFINITY;
 
       mobileCardRefs.current.forEach((el, idx) => {
         if (!el || idx >= visibleVehicles.length) return;
-        const cardCenter = el.offsetLeft + el.offsetWidth / 2;
+        const rect = el.getBoundingClientRect();
+        const cardCenter = rect.left + rect.width / 2;
         const dist = Math.abs(centerX - cardCenter);
         if (dist < closestDist) {
           closestDist = dist;
@@ -317,8 +325,21 @@ export function FleetShowcase() {
     const card = mobileCardRefs.current[target];
     if (!scroller || !card) return;
 
+    const scrollerRect = scroller.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
     const targetLeft =
-      card.offsetLeft - (scroller.clientWidth - card.offsetWidth) / 2;
+      scroller.scrollLeft +
+      (cardRect.left - scrollerRect.left) -
+      (scrollerRect.width - cardRect.width) / 2;
+
+    isProgrammaticScrollRef.current = true;
+    if (programmaticTimerRef.current !== null) {
+      window.clearTimeout(programmaticTimerRef.current);
+    }
+    programmaticTimerRef.current = window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 450);
+
     scroller.scrollTo({
       left: Math.max(0, targetLeft),
       behavior: reducedMotion ? "auto" : "smooth",
@@ -443,7 +464,7 @@ export function FleetShowcase() {
                 onScroll={handleMobileScroll}
                 role="region"
                 aria-label="Swipeable Mangalore vehicles"
-                className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-[8vw] pb-3 pt-1"
+                className="no-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-[8vw] pb-3 pt-1"
               >
                 {visibleVehicles.map((vehicle, idx) => {
                   const isActive = idx === mobileActiveIdx;
@@ -500,7 +521,7 @@ export function FleetShowcase() {
                         aria-selected={isActive}
                         aria-label={`Show ${vehicle.name}`}
                         onClick={() => scrollToMobileVehicle(idx)}
-                        className="inline-flex h-7 cursor-pointer items-center px-0.5 focus-visible:outline-2 focus-visible:outline-red-cta"
+                        className="inline-flex h-9 cursor-pointer touch-manipulation items-center px-1 focus-visible:outline-2 focus-visible:outline-red-cta"
                       >
                         <span
                           className={`block h-2 rounded-full transition-all duration-300 ease-out ${
@@ -519,7 +540,7 @@ export function FleetShowcase() {
                     type="button"
                     aria-label="Previous vehicle"
                     onClick={() => scrollToMobileVehicle(mobileActiveIdx - 1)}
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-white text-navy-950 shadow-xs transition-colors active:bg-mist focus-visible:outline-2 focus-visible:outline-red-cta"
+                    className="inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-border-subtle bg-white text-navy-950 shadow-xs transition-colors active:bg-mist focus-visible:outline-2 focus-visible:outline-red-cta"
                   >
                     <ChevronLeft strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -527,7 +548,7 @@ export function FleetShowcase() {
                     type="button"
                     aria-label="Next vehicle"
                     onClick={() => scrollToMobileVehicle(mobileActiveIdx + 1)}
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-navy-950 text-white shadow-xs transition-colors active:bg-navy-800 focus-visible:outline-2 focus-visible:outline-red-cta"
+                    className="inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-navy-950 text-white shadow-xs transition-colors active:bg-navy-800 focus-visible:outline-2 focus-visible:outline-red-cta"
                   >
                     <ChevronRight strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
                   </button>

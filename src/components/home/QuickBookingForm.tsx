@@ -359,14 +359,7 @@ export function QuickBookingForm({
           overlapHero ? "-mt-10 sm:-mt-12 lg:-mt-16" : ""
         }`}
       >
-        <m.div
-          data-motion-reveal
-          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: "some" }}
-          transition={{ duration: 0.3, ease: EASE }}
-          className="overflow-hidden rounded-[22px] border border-border-subtle/80 bg-white shadow-[var(--shadow-dock)]"
-        >
+        <div className="overflow-hidden rounded-[22px] border border-border-subtle/80 bg-white shadow-[var(--shadow-dock)]">
           {/* Top Bar: Crisp Navy-Tinted Header + Segmented Pill Trip Switcher */}
           <div className="border-b border-border-subtle bg-mist/60 px-4 py-4 sm:px-6 lg:px-7">
             <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
@@ -925,7 +918,7 @@ export function QuickBookingForm({
               </p>
             ) : null}
           </form>
-        </m.div>
+        </div>
       </div>
     </section>
   );

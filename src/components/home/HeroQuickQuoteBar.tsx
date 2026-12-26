@@ -30,6 +30,7 @@ export function HeroQuickQuoteBar() {
   const prefersReduced = useReducedMotion();
   const [destination, setDestination] = useState("");
   const [vehicle, setVehicle] = useState(HERO_CAB_TIERS[0]);
+  const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
 
   function handleQuickQuote(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,6 +44,7 @@ export function HeroQuickQuoteBar() {
       vehicle,
     });
 
+    setSubmittedUrl(url);
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
@@ -74,7 +76,7 @@ export function HeroQuickQuoteBar() {
               placeholder="IXE Airport, Udupi, Coorg..."
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              className="w-full min-w-0 bg-transparent text-sm font-semibold text-ink placeholder:font-normal placeholder:text-ink-muted/75 focus:outline-none"
+              className="w-full min-w-0 bg-transparent text-base font-semibold text-ink placeholder:font-normal placeholder:text-ink-muted/75 focus:outline-none sm:text-sm"
             />
             <datalist id="hero-mangalore-destinations">
               {HERO_DESTINATIONS.map((place) => (
@@ -102,7 +104,7 @@ export function HeroQuickQuoteBar() {
               id="hero-quick-cab"
               value={vehicle}
               onChange={(e) => setVehicle(e.target.value)}
-              className="w-full cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
+              className="w-full cursor-pointer bg-transparent text-base font-semibold text-ink focus:outline-none sm:text-sm"
             >
               {HERO_CAB_TIERS.map((tier) => (
                 <option key={tier} value={tier}>
@@ -126,6 +128,19 @@ export function HeroQuickQuoteBar() {
           <ArrowRight strokeWidth={2.25} className="h-5 w-5" aria-hidden="true" />
         </m.button>
       </div>
+      {submittedUrl ? (
+        <p role="status" className="px-3 pb-1.5 pt-2 text-center text-xs text-ink-muted sm:text-left">
+          WhatsApp ready —{" "}
+          <a
+            href={submittedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-whatsapp underline underline-offset-2"
+          >
+            tap here to open WhatsApp
+          </a>
+        </p>
+      ) : null}
     </form>
   );
 }

@@ -234,7 +234,7 @@ export function TopDispatchBar() {
             type="button"
             onClick={() => stepMobile(-1)}
             aria-label="Previous dispatch update"
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/12 hover:text-white active:bg-white/18 focus-visible:outline-2 focus-visible:outline-white"
+            className="inline-flex h-8 w-8 cursor-pointer touch-manipulation items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/12 hover:text-white active:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
           >
             <ChevronLeft strokeWidth={2.2} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -248,7 +248,7 @@ export function TopDispatchBar() {
             type="button"
             onClick={() => stepMobile(1)}
             aria-label="Next dispatch update"
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/12 hover:text-white active:bg-white/18 focus-visible:outline-2 focus-visible:outline-white"
+            className="inline-flex h-8 w-8 cursor-pointer touch-manipulation items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/12 hover:text-white active:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
           >
             <ChevronRight strokeWidth={2.2} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>

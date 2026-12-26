@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { m, useReducedMotion } from "motion/react";
 
 const NAVY_RIBBON_ITEMS = [
   "24/7 Mangalore Bookings",
@@ -49,7 +48,6 @@ function RibbonItems({
 }
 
 export function CrossedMarqueeSection() {
-  const prefersReduced = useReducedMotion();
 
   return (
     <section
@@ -95,14 +93,7 @@ export function CrossedMarqueeSection() {
         </div>
 
         {/* Center Intersection Emblem — Uploaded circular taxi-route badge */}
-        <m.div
-          data-motion-reveal
-          initial={prefersReduced ? false : { opacity: 0, scale: 0.92 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, amount: "some" }}
-          transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-1.5 shadow-[var(--shadow-elevated)] ring-1 ring-[oklch(0_0_0/0.1)]"
-        >
+        <div className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-1.5 shadow-[var(--shadow-elevated)] ring-1 ring-[oklch(0_0_0/0.1)]">
           <Image
             src="/images/tsm-taxi-route-badge.png"
             alt="TSM Travels Mangalore taxi and outstation routes emblem"
@@ -110,7 +101,7 @@ export function CrossedMarqueeSection() {
             height={212}
             className="h-[74px] w-[74px] rounded-full object-contain sm:h-[94px] sm:w-[94px]"
           />
-        </m.div>
+        </div>
       </div>
     </section>
   );

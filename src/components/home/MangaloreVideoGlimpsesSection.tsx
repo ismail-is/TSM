@@ -37,12 +37,14 @@ export function MangaloreVideoGlimpsesSection() {
   const filterPillId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const activeClipIdRef = useRef<string>("");
   const touchStartX = useRef<number | null>(null);
 
   const [category, setCategory] = useState<VideoGlimpseCategory>("all");
   const [activeIndex, setActiveIndex] = useState(0);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [inView, setInView] = useState(false);
+  const [nearView, setNearView] = useState(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -57,6 +59,7 @@ export function MangaloreVideoGlimpsesSection() {
 
   const safeIndex = activeIndex % clips.length;
   const activeClip = clips[safeIndex];
+  activeClipIdRef.current = activeClip.id;
 
   const prev2Index = (safeIndex - 2 + clips.length) % clips.length;
   const prev1Index = (safeIndex - 1 + clips.length) % clips.length;
@@ -68,25 +71,97 @@ export function MangaloreVideoGlimpsesSection() {
   const next1Clip = clips.length >= 3 ? clips[next1Index] : null;
   const next2Clip = clips.length >= 5 ? clips[next2Index] : null;
 
-  // Observe viewport visibility so video only plays while visible on screen.
+  // Observe viewport visibility so video downloads only when scrolled close and plays only while visible.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
+      setNearView(true);
       setInView(true);
       return;
     }
 
-    const observer = new IntersectionObserver(
+    const nearObserver = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        setInView(Boolean(entry?.isIntersecting));
+        if (entries[0]?.isIntersecting) {
+          setNearView(true);
+          nearObserver.disconnect();
+        }
       },
-      { threshold: 0.25 }
+      { rootMargin: "320px 0px" }
     );
 
-    observer.observe(el);
-    return () => observer.disconnect();
+    const playObserver = new IntersectionObserver(
+      (entries) => {
+        setInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { rootMargin: "80px 0px", threshold: 0.05 }
+    );
+
+    nearObserver.observe(el);
+    playObserver.observe(el);
+    return () => {
+      nearObserver.disconnect();
+      playObserver.disconnect();
+    };
   }, []);
+
+  // Allow autoplay whenever the reel is in view and not manually paused.
+  // (Many mobile devices enable reduced-motion / battery-saver defaults, which should not freeze reels.)
+  const shouldAutoPlay = inView && !userPaused;
+
+  const applyMobileVideoAttrs = useCallback((el: HTMLVideoElement, mutedVal: boolean) => {
+    el.defaultMuted = mutedVal;
+    el.muted = mutedVal;
+    el.playsInline = true;
+    el.setAttribute("playsinline", "");
+    el.setAttribute("webkit-playsinline", "true");
+    el.setAttribute("x5-playsinline", "true");
+    if (mutedVal) {
+      el.setAttribute("muted", "");
+    } else {
+      el.removeAttribute("muted");
+    }
+  }, []);
+
+  const playElementWithFallback = useCallback(
+    (el: HTMLVideoElement | null, allowMutedFallback = true) => {
+      if (!el) return;
+      applyMobileVideoAttrs(el, isMuted);
+      if (el.readyState === 0) {
+        try {
+          el.load();
+        } catch {
+          // Ignore load error and attempt play
+        }
+      }
+      const promise = el.play();
+      if (promise && typeof promise.then === "function") {
+        promise
+          .then(() => setIsPlaying(true))
+          .catch(() => {
+            // Browser blocked unmuted autoplay: retry muted so mobile & desktop reels never stall.
+            if (allowMutedFallback && !el.muted) {
+              applyMobileVideoAttrs(el, true);
+              setIsMuted(true);
+              el.play()
+                .then(() => setIsPlaying(true))
+                .catch(() => setIsPlaying(false));
+            } else {
+              setIsPlaying(false);
+            }
+          });
+      }
+    },
+    [applyMobileVideoAttrs, isMuted]
+  );
+
+  const tryPlayVideo = useCallback(
+    (el: HTMLVideoElement | null) => {
+      if (!el || !shouldAutoPlay) return;
+      playElementWithFallback(el, true);
+    },
+    [shouldAutoPlay, playElementWithFallback]
+  );
 
   // Sync video playback with active clip, viewport visibility, pause state, and reduced motion.
   useEffect(() => {
@@ -95,23 +170,20 @@ export function MangaloreVideoGlimpsesSection() {
 
     video.muted = isMuted;
 
-    if (!inView || userPaused || reducedMotion) {
+    if (!shouldAutoPlay) {
       video.pause();
       setIsPlaying(false);
       return;
     }
 
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.then === "function") {
-      playPromise
-        .then(() => setIsPlaying(true))
-        .catch(() => setIsPlaying(false));
-    }
-  }, [activeClip.id, inView, userPaused, reducedMotion, isMuted]);
+    tryPlayVideo(video);
+  }, [activeClip.id, shouldAutoPlay, isMuted, tryPlayVideo]);
 
   const goToIndex = useCallback(
     (next: number, dir?: 1 | -1) => {
       const normalized = (next + clips.length) % clips.length;
+      setNearView(true);
+      setUserPaused(false);
       setSlideDir(dir ?? (normalized >= safeIndex ? 1 : -1));
       setActiveIndex(normalized);
       setCurrentTime(0);
@@ -121,6 +193,8 @@ export function MangaloreVideoGlimpsesSection() {
   );
 
   function handleCategoryChange(nextCategory: VideoGlimpseCategory) {
+    setNearView(true);
+    setUserPaused(false);
     setCategory(nextCategory);
     setActiveIndex(0);
     setSlideDir(1);
@@ -129,17 +203,13 @@ export function MangaloreVideoGlimpsesSection() {
   }
 
   function handleTogglePlay() {
+    if (!nearView) setNearView(true);
     const video = videoRef.current;
     if (!video) return;
 
     if (video.paused) {
       setUserPaused(false);
-      const promise = video.play();
-      if (promise && typeof promise.then === "function") {
-        promise
-          .then(() => setIsPlaying(true))
-          .catch(() => setIsPlaying(false));
-      }
+      playElementWithFallback(video, true);
     } else {
       setUserPaused(true);
       video.pause();
@@ -151,7 +221,7 @@ export function MangaloreVideoGlimpsesSection() {
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
     if (videoRef.current) {
-      videoRef.current.muted = nextMuted;
+      applyMobileVideoAttrs(videoRef.current, nextMuted);
     }
   }
 
@@ -177,10 +247,16 @@ export function MangaloreVideoGlimpsesSection() {
   }
 
   function handleVideoEnded() {
-    if (clips.length > 1 && !userPaused && !reducedMotion) {
-      goToIndex(safeIndex + 1, 1);
-    } else {
+    if (userPaused) {
       setIsPlaying(false);
+      return;
+    }
+    if (clips.length > 1) {
+      goToIndex(safeIndex + 1, 1);
+    } else if (videoRef.current) {
+      videoRef.current.currentTime = 0;
+      setCurrentTime(0);
+      playElementWithFallback(videoRef.current, true);
     }
   }
 
@@ -289,14 +365,13 @@ export function MangaloreVideoGlimpsesSection() {
               whileHover={reducedMotion ? undefined : { scale: 0.78 }}
               whileTap={reducedMotion ? undefined : { scale: 0.73 }}
               transition={{ duration: 0.2, ease: EASE }}
-              className="group relative -mr-14 hidden aspect-[9/15.2] w-[205px] shrink-0 scale-[0.74] cursor-pointer overflow-hidden rounded-[22px] border border-white/12 bg-[#021242] opacity-35 shadow-xl transition-opacity duration-200 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-white xl:block"
+              className="group relative z-0 -mr-14 hidden aspect-[9/15.2] w-[205px] shrink-0 scale-[0.74] cursor-pointer overflow-hidden rounded-[22px] border border-white/12 bg-[#021242] opacity-35 shadow-xl transition-opacity duration-200 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-white xl:block"
             >
-              <video
-                key={`prev2-${prev2Clip.id}`}
-                src={`${prev2Clip.src}#t=0.8`}
-                muted
-                playsInline
-                preload="metadata"
+              <img
+                src={prev2Clip.poster}
+                alt=""
+                loading="lazy"
+                decoding="async"
                 aria-hidden="true"
                 className="h-full w-full object-cover"
               />
@@ -321,14 +396,13 @@ export function MangaloreVideoGlimpsesSection() {
               whileHover={reducedMotion ? undefined : { scale: 0.9 }}
               whileTap={reducedMotion ? undefined : { scale: 0.85 }}
               transition={{ duration: 0.2, ease: EASE }}
-              className="group relative z-10 -mr-10 hidden aspect-[9/15.2] w-[220px] shrink-0 scale-[0.86] cursor-pointer overflow-hidden rounded-[24px] border border-white/18 bg-[#021242] opacity-60 shadow-2xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-white md:block lg:w-[235px]"
+              className="group relative z-10 -mr-6 hidden aspect-[9/15.2] w-[220px] shrink-0 scale-[0.86] lg:-mr-7 cursor-pointer overflow-hidden rounded-[24px] border border-white/18 bg-[#021242] opacity-60 shadow-2xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-white md:block lg:w-[235px]"
             >
-              <video
-                key={`prev1-${prev1Clip.id}`}
-                src={`${prev1Clip.src}#t=0.8`}
-                muted
-                playsInline
-                preload="metadata"
+              <img
+                src={prev1Clip.poster}
+                alt=""
+                loading="lazy"
+                decoding="async"
                 aria-hidden="true"
                 className="h-full w-full object-cover"
               />
@@ -348,9 +422,9 @@ export function MangaloreVideoGlimpsesSection() {
           ) : null}
 
           {/* Active Centered 9:16 Reel Stage + Built-in Video Controller */}
-          <div className="relative z-20 mx-auto w-full max-w-[320px] shrink-0 sm:w-[320px] lg:w-[344px]">
+          <div className="relative z-20 mx-auto w-full max-w-[320px] shrink-0 sm:w-[320px] md:mx-0 lg:w-[344px]">
             <div className="relative aspect-[9/15.4] w-full overflow-hidden rounded-[28px] border border-white/25 bg-[#000824] shadow-[0_30px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/10">
-              <AnimatePresence mode="wait" initial={false}>
+              <AnimatePresence mode="popLayout" initial={false}>
                 <m.div
                   key={activeClip.id}
                   initial={
@@ -379,23 +453,56 @@ export function MangaloreVideoGlimpsesSection() {
                   className="absolute inset-0"
                 >
                   <video
-                    ref={videoRef}
-                    src={`${activeClip.src}#t=0.1`}
+                    key={activeClip.id}
+                    ref={(el) => {
+                      if (el) {
+                        if (activeClipIdRef.current === activeClip.id) {
+                          videoRef.current = el;
+                          applyMobileVideoAttrs(el, isMuted);
+                        }
+                      } else if (videoRef.current?.dataset.clipId === activeClip.id) {
+                        videoRef.current = null;
+                      }
+                    }}
+                    data-clip-id={activeClip.id}
+                    src={activeClip.src}
+                    poster={activeClip.poster}
+                    autoPlay={shouldAutoPlay}
                     muted={isMuted}
                     playsInline
-                    preload="metadata"
+                    preload={nearView ? "auto" : "metadata"}
+                    onError={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
+                      setIsPlaying(false);
+                    }}
                     onClick={handleTogglePlay}
                     onLoadedMetadata={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
                       setDuration(e.currentTarget.duration || 0);
+                      tryPlayVideo(e.currentTarget);
+                    }}
+                    onCanPlay={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
+                      tryPlayVideo(e.currentTarget);
                     }}
                     onTimeUpdate={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
                       setCurrentTime(e.currentTarget.currentTime || 0);
                     }}
-                    onPlay={() => setIsPlaying(true)}
-                    onPause={() => setIsPlaying(false)}
-                    onEnded={handleVideoEnded}
+                    onPlay={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
+                      setIsPlaying(true);
+                    }}
+                    onPause={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
+                      setIsPlaying(false);
+                    }}
+                    onEnded={(e) => {
+                      if (e.currentTarget.dataset.clipId !== activeClipIdRef.current) return;
+                      handleVideoEnded();
+                    }}
                     aria-label={`${activeClip.title} video glimpse`}
-                    className="h-full w-full cursor-pointer object-cover"
+                    className="h-full w-full cursor-pointer touch-pan-y object-cover"
                   />
                 </m.div>
               </AnimatePresence>
@@ -429,7 +536,7 @@ export function MangaloreVideoGlimpsesSection() {
                     onClick={handleToggleMute}
                     aria-pressed={!isMuted}
                     aria-label={isMuted ? "Unmute video" : "Mute video"}
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-navy-950/78 text-white backdrop-blur-md transition-colors hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-white"
+                    className="inline-flex h-8 w-8 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/22 bg-navy-950/78 text-white backdrop-blur-md transition-colors hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-white"
                   >
                     {isMuted ? (
                       <VolumeX strokeWidth={2} className="h-3.5 w-3.5" aria-hidden="true" />
@@ -440,27 +547,21 @@ export function MangaloreVideoGlimpsesSection() {
                 </div>
               </div>
 
-              {/* Center Tap-to-Play Indicator when Paused */}
-              <AnimatePresence>
-                {!isPlaying ? (
-                  <m.button
-                    type="button"
-                    onClick={handleTogglePlay}
-                    aria-label={`Play ${activeClip.title}`}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.16 }}
-                    className="absolute left-1/2 top-1/2 z-20 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-navy-950/72 text-white shadow-[0_12px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-white"
-                  >
-                    <Play
-                      strokeWidth={2}
-                      className="h-6 w-6 translate-x-[1.5px] fill-white"
-                      aria-hidden="true"
-                    />
-                  </m.button>
-                ) : null}
-              </AnimatePresence>
+              {/* Center Tap-to-Play Indicator when Paused (always visible at opacity 1) */}
+              {!isPlaying ? (
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  aria-label={`Play ${activeClip.title}`}
+                  className="absolute left-1/2 top-1/2 z-20 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/35 bg-navy-950/75 text-white shadow-[0_12px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <Play
+                    strokeWidth={2}
+                    className="pointer-events-none h-6 w-6 translate-x-[1.5px] fill-white"
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : null}
 
               {/* Bottom Built-in Video Controller Deck */}
               <div className="absolute inset-x-3 bottom-3 z-20 rounded-2xl border border-white/16 bg-navy-950/80 p-3 backdrop-blur-md">
@@ -514,7 +615,7 @@ export function MangaloreVideoGlimpsesSection() {
                       type="button"
                       onClick={handleTogglePlay}
                       aria-label={isPlaying ? "Pause video" : "Play video"}
-                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-red-cta text-white shadow-xs transition-colors hover:bg-brand-red active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+                      className="inline-flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-red-cta text-white shadow-xs transition-colors hover:bg-brand-red active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
                     >
                       {isPlaying ? (
                         <Pause strokeWidth={2.2} className="h-4 w-4" aria-hidden="true" />
@@ -532,7 +633,7 @@ export function MangaloreVideoGlimpsesSection() {
                       onClick={handleRestart}
                       aria-label="Replay clip from start"
                       title="Replay"
-                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white/90 transition-colors hover:bg-white/18 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+                      className="inline-flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white/90 transition-colors hover:bg-white/18 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
                     >
                       <RotateCcw strokeWidth={2} className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -543,7 +644,7 @@ export function MangaloreVideoGlimpsesSection() {
                       type="button"
                       onClick={() => goToIndex(safeIndex - 1, -1)}
                       aria-label="Previous video glimpse"
-                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white transition-colors hover:bg-white/18 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+                      className="inline-flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white transition-colors hover:bg-white/18 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
                     >
                       <ChevronLeft strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -551,7 +652,7 @@ export function MangaloreVideoGlimpsesSection() {
                       type="button"
                       onClick={() => goToIndex(safeIndex + 1, 1)}
                       aria-label="Next video glimpse"
-                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white transition-colors hover:bg-white/18 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+                      className="inline-flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/18 bg-white/[0.08] text-white transition-colors hover:bg-white/18 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
                     >
                       <ChevronRight strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -570,14 +671,13 @@ export function MangaloreVideoGlimpsesSection() {
               whileHover={reducedMotion ? undefined : { scale: 0.9 }}
               whileTap={reducedMotion ? undefined : { scale: 0.85 }}
               transition={{ duration: 0.2, ease: EASE }}
-              className="group relative z-10 -ml-10 hidden aspect-[9/15.2] w-[220px] shrink-0 scale-[0.86] cursor-pointer overflow-hidden rounded-[24px] border border-white/18 bg-[#021242] opacity-60 shadow-2xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-white md:block lg:w-[235px]"
+              className="group relative z-10 -ml-6 hidden aspect-[9/15.2] w-[220px] shrink-0 scale-[0.86] lg:-ml-7 cursor-pointer overflow-hidden rounded-[24px] border border-white/18 bg-[#021242] opacity-60 shadow-2xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-white md:block lg:w-[235px]"
             >
-              <video
-                key={`next1-${next1Clip.id}`}
-                src={`${next1Clip.src}#t=0.8`}
-                muted
-                playsInline
-                preload="metadata"
+              <img
+                src={next1Clip.poster}
+                alt=""
+                loading="lazy"
+                decoding="async"
                 aria-hidden="true"
                 className="h-full w-full object-cover"
               />
@@ -605,14 +705,13 @@ export function MangaloreVideoGlimpsesSection() {
               whileHover={reducedMotion ? undefined : { scale: 0.78 }}
               whileTap={reducedMotion ? undefined : { scale: 0.73 }}
               transition={{ duration: 0.2, ease: EASE }}
-              className="group relative -ml-14 hidden aspect-[9/15.2] w-[205px] shrink-0 scale-[0.74] cursor-pointer overflow-hidden rounded-[22px] border border-white/12 bg-[#021242] opacity-35 shadow-xl transition-opacity duration-200 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-white xl:block"
+              className="group relative z-0 -ml-14 hidden aspect-[9/15.2] w-[205px] shrink-0 scale-[0.74] cursor-pointer overflow-hidden rounded-[22px] border border-white/12 bg-[#021242] opacity-35 shadow-xl transition-opacity duration-200 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-white xl:block"
             >
-              <video
-                key={`next2-${next2Clip.id}`}
-                src={`${next2Clip.src}#t=0.8`}
-                muted
-                playsInline
-                preload="metadata"
+              <img
+                src={next2Clip.poster}
+                alt=""
+                loading="lazy"
+                decoding="async"
                 aria-hidden="true"
                 className="h-full w-full object-cover"
               />

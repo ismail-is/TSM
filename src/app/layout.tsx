@@ -26,7 +26,8 @@ const ibmPlexSans = IBM_Plex_Sans({
 });
 
 const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION;
-const gaId = process.env.NEXT_PUBLIC_GA_ID;
+const rawGaId = process.env.NEXT_PUBLIC_GA_ID;
+const gaId = rawGaId && /^G-[A-Z0-9]+$/i.test(rawGaId) ? rawGaId : undefined;
 
 export const metadata: Metadata = {
   metadataBase: new URL(BUSINESS.domain),
