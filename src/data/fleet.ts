@@ -81,8 +81,8 @@ export const FLEET: FleetVehicle[] = [
     groupBucket: "8-22",
     bestUse:
       "Best for wedding guest shuttles, office outings and medium pilgrimage groups.",
-    imageSrc: "/images/cars/27.jpeg",
-    expectedFilePath: "/public/images/cars/27.jpeg",
+    imageSrc: "/images/cars/mini-bus-mangalore.jpg",
+    expectedFilePath: "/public/images/cars/mini-bus-mangalore.jpg",
     imageAlt: "22-seater Mini Bus available for hire in Mangalore",
     detailHref: "/mini-bus-hire-mangalore",
   },
@@ -93,8 +93,8 @@ export const FLEET: FleetVehicle[] = [
     groupBucket: "23+",
     bestUse:
       "Best for large wedding parties, college tours, corporate events and multi-day group travel.",
-    imageSrc: "/images/cars/24.jpeg",
-    expectedFilePath: "/public/images/cars/24.jpeg",
+    imageSrc: "/images/cars/coach-bus-mangalore.jpg",
+    expectedFilePath: "/public/images/cars/coach-bus-mangalore.jpg",
     imageAlt: "25, 33 and 49-seater buses for group hire in Mangalore",
     detailHref: "/mini-bus-hire-mangalore",
   },

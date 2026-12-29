@@ -535,9 +535,9 @@ export const SERVICE_PAGES = {
       "Hi TSM Travels, I want to enquire about Mini Bus (22 seats) or Bus (25/33/49 seats) hire in Mangalore.",
     defaultTripType: "Outstation",
     defaultVehicle: "Mini Bus (22 seats)",
-    photoSrc: "/images/cars/27.jpeg",
+    photoSrc: "/images/cars/mini-bus-mangalore.jpg",
     photoLabel: "22-Seat Mini Bus & Buses — TSM Travels",
-    photoExpectedPath: "/public/images/fleet/mini-bus-22-seater-mangalore.jpg",
+    photoExpectedPath: "/public/images/cars/mini-bus-mangalore.jpg",
     photoAlt: "22-seater Mini Bus and full-size buses for hire in Mangalore",
     quickFacts: [
       { label: "Mini Bus Size", value: "22 Seats" },

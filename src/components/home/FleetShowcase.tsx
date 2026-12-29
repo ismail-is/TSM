@@ -65,12 +65,12 @@ const VEHICLE_META: Record<
   },
   "mini-bus": {
     tag: "Events & shuttles",
-    photoPos: "object-[center_66%]",
+    photoPos: "object-center",
     luggageNote: "Medium group travel",
   },
   bus: {
     tag: "Large groups",
-    photoPos: "object-[center_62%]",
+    photoPos: "object-center",
     luggageNote: "25, 33 & 49 seat coaches",
   },
 };

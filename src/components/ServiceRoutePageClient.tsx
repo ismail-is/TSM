@@ -28,13 +28,13 @@ function resolveVehiclePhoto(vehicleName: string): {
   const lower = vehicleName.toLowerCase();
   if (lower.includes("mini bus") && !lower.includes("& bus")) {
     return {
-      src: "/images/cars/27.jpeg",
+      src: "/images/cars/mini-bus-mangalore.jpg",
       alt: "22-seater Mini Bus available for hire in Mangalore",
     };
   }
   if (lower.includes("full-size bus") || lower.includes("mid-size bus") || lower.includes("bus")) {
     return {
-      src: "/images/cars/24.jpeg",
+      src: "/images/cars/coach-bus-mangalore.jpg",
       alt: "25, 33 and 49-seater buses available for hire in Mangalore",
     };
   }
