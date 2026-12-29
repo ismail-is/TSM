@@ -12,6 +12,7 @@ import { PopularPlacesArchSection } from "@/components/home/PopularPlacesArchSec
 import { MangaloreLandmarkSection } from "@/components/home/MangaloreLandmarkSection";
 import { MangaloreVideoGlimpsesSection } from "@/components/home/MangaloreVideoGlimpsesSection";
 import { StatsBentoSection } from "@/components/home/StatsBentoSection";
+import { GroupSizeSeatFinder } from "@/components/home/GroupSizeSeatFinder";
 import { FleetShowcase } from "@/components/home/FleetShowcase";
 import { CrossedMarqueeSection } from "@/components/home/CrossedMarqueeSection";
 import { ServicesList } from "@/components/home/ServicesList";
@@ -67,6 +68,9 @@ export default function HomePage() {
 
       {/* Asymmetric Bento Metrics Section (15+ Years, 2K Clients, 3K+ Destinations, 24/7 Support, 4-49 Seats) */}
       <StatsBentoSection />
+
+      {/* Interactive Seat-Capacity Picker: "How many people are travelling?" */}
+      <GroupSizeSeatFinder />
 
       {/* Band 4: Mist Section — Vehicles by Group Size (Real KA-19 Fleet Photos + Filter) */}
       <FleetShowcase />
