@@ -19,9 +19,19 @@ if (!fs.existsSync(outDir)) {
 }
 
 const TEXT_EXT = new Set([".html", ".js", ".css", ".json", ".txt", ".xml"]);
-const alreadyPrefixed = `${basePath}/images/`;
 const escapedBase = basePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const unprefixedImages = new RegExp(`(?<!${escapedBase})(["'\\(\\[,\\s])\\/images\\/`, "g");
+const unprefixedImages = new RegExp(
+  `(?<!${escapedBase})(["'\`\\(\\[,\\s])\\/images\\/`,
+  "g"
+);
+const unprefixedAssets = new RegExp(
+  `(?<!${escapedBase})(["'\`\\(\\[,\\s])\\/assets\\/`,
+  "g"
+);
+const unprefixedIcon = new RegExp(
+  `(?<!${escapedBase})(href=["'])\\/icon(?=\\?|["'])`,
+  "g"
+);
 
 let changedFiles = 0;
 
@@ -34,7 +44,10 @@ function walk(dir) {
     }
     if (!TEXT_EXT.has(path.extname(entry.name))) continue;
     const original = fs.readFileSync(full, "utf8");
-    const updated = original.replace(unprefixedImages, `$1${alreadyPrefixed}`);
+    const updated = original
+      .replace(unprefixedImages, `$1${basePath}/images/`)
+      .replace(unprefixedAssets, `$1${basePath}/assets/`)
+      .replace(unprefixedIcon, `$1${basePath}/icon`);
     if (updated !== original) {
       fs.writeFileSync(full, updated, "utf8");
       changedFiles += 1;
@@ -43,4 +56,4 @@ function walk(dir) {
 }
 
 walk(outDir);
-console.log(`Prefixed /images/ asset paths with "${basePath}" in ${changedFiles} exported files.`);
+console.log(`Prefixed subpath assets with "${basePath}" in ${changedFiles} exported files.`);
